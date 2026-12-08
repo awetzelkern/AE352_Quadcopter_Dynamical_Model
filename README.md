@@ -1,64 +1,69 @@
-AE 352 QUADCOPTER SIMULATION
-============================
+# AE 352 Quadcopter Simulation
 
-RUN
-  1. Install Python packages: pip install numpy matplotlib
-  2. Run in terminal: python ae352_drone.py
-  3. Outputs appear in the ae352_outputs/ folder.
+Python simulation of a six-degree-of-freedom quadcopter developed for the AE 352 final project. The model uses four independently controlled motors, rigid-body equations of motion, a PD controller, and SciPy's RK45 numerical solver.
 
-FILES
-  ae352_drone.py            Complete model and all three flight tests
-  ae352_outputs/*results.png   Report plots (position, velocity, attitude, 3D)
-  ae352_outputs/maneuver_detail.png   Position and velocity for the first 45 s
-  ae352_outputs/energy_results.png   Energy consumption for all missions
-  ae352_outputs/*data.npz    Time histories if you need numerical data
-  ae352_outputs/simulation_summary.txt   Printed verification results
+The simulation evaluates three flight scenarios: hovering, circular flight, and a multi-maneuver flight involving takeoff, translation, yaw, and landing.
 
-MODEL
-  6 DOF: x,y,z position; roll,pitch,yaw orientation, with linear and angular velocities.
-  Four rotor speeds are added as dynamic states. Input = four independent motor torques.
-  Thrust = kT * speed^2; motor acceleration = (motor torque - kQ*speed^2)/Jr.
-  Body moments match the rotor numbering in the 2026 AE352 team report:
-  tau_x = L*(T2-T4), tau_y = L*(T3-T1), tau_z = u1-u2+u3-u4.
-  The transient yaw reaction acts directly on the body; at steady rotor speed,
-  u_i = kQ*speed_i^2. No reference position or attitude is applied as a state
-  update. The ground-contact clamp is separate from the flight dynamics.
-  Rigid-body equations: m*rddot = R*[0,0,sum(T)] - m*g*ez,
-  I*wdot = tau - w cross (I*w).
-  Feedback is simple PD control for position and attitude. Numerical integration is RK4.
-  Airframe drag and propeller gyroscopic effects are omitted as in the team report.
+## Running the Simulation
 
-HARDWARE-INFORMED ESTIMATES (not a verified bill of materials)
-  Vehicle mass 1.40 kg; arm length 0.25 m; inertias 0.025,0.025,0.045 kg*m^2.
-  Published reference: T-Motor MN3110 KV700 with 11x3.7CF prop at 14.8 V.
-  The manufacturer's test table gives 350 gf thrust and 38.48 W electrical
-  input per motor at 4900 rpm. This is a bench operating point, not a limit.
-  Four such operating points total 153.92 W before avionics, compared with
-  about 161 W total in the modeled hover. This informs the estimated kT
-  and kQ; it does not validate the transient torque or full vehicle model.
-  Example 4S 14.8 V 5200 mAh LiPo battery, 76.96 Wh nominal;
-  61.57 Wh assumed usable after a 20% reserve.
-  Rotor and vehicle inertias, mass budget, powertrain efficiency, loaded
-  speed cap and transient torque cap are estimates needing team verification.
+Install the required packages:
 
-SOURCE EXAMPLES
-  https://store.tmotor.com/product/mn3110-motor-navigator-type.html
-  https://www.ufobattery.com/4S-LiPo-Drone-Battery-Series-29.html
+```bash
+pip install numpy scipy matplotlib
+```
 
-PERFORMANCE FLIGHTS
-  1. Hover: 120 s at z=1 m (initialized in hovering flight).
-  2. Circle: 60 s, radius 2 m, speed 0.5 m/s, z=1 m (initialized
-     on the flight path with its corresponding velocity and small inward tilt).
-  3. Maneuver: starts on the ground with motors stopped; takes off,
-     travels approximately 5 m in 5 s along x, settles, turns left 90 deg,
-     travels approximately 5 m in 5 s along y, settles, and lands.
-     Descent is commanded over 200 s to keep vertical speed <=0.01 m/s.
-     Ground contact is resolved to a 0.1-mm numerical height tolerance.
+Run the simulation:
 
-IMPORTANT LIMITS
-  Motor/power parameters are preliminary estimates, NOT a validated physical
-  propulsion system or a complete off-the-shelf parts list. Confirm motor current
-  ratings, propeller coefficients, battery capability, frame mass and inertias
-  before saying physical feasibility is experimentally verified.
-  The three independent tests start with their own initial battery capacity.
-  Upload code to a GitHub repository yourself to satisfy course reporting RR5.
+```bash
+python ae352_drone.py
+```
+
+Figures and simulation data are saved to the `ae352_outputs/` folder.
+
+## Quadcopter Components
+
+| Component | Quantity | Mass |
+|---|---:|---:|
+| [T-Motor MN3110 KV700](https://store.tmotor.com/product/mn3110-motor-navigator-type.html) | 4 | 392 g |
+| T-Motor 11×3.7 carbon-fiber propellers | 4 | 40 g |
+| [TBS 500 carbon-fiber frame](https://www.theengineerstore.in/or/collections/drone-parts/products/tbs-500-carbon-fiber-frame-kit) | 1 | 400 g |
+| [Tattu 4S 5200 mAh LiPo](https://www.grepow.com/uav-battery/tattu-4s-lipo-drone-battery.html) | 1 | 436.5 g |
+| [Hobbywing XRotor Micro 30A ESC](https://www.hobbywing.com/en/uploads/file/20221024/b3004bf25b5ffa47a79930b3cdb87c39.pdf) | 4 | 27.2 g |
+| [Holybro Pixhawk 6C Mini](https://holybro.com/products/pixhawk-6c-mini) | 1 | 42.4 g |
+| [Holybro PM06 V2](https://holybro.com/collections/power-modules-pdbs/products/micro-power-module-pm06-v2) | 1 | 24 g |
+| [Holybro Micro M10 GPS](https://holybro.com/products/micro-m10-gps) | 1 | 16 g |
+| [RadioMaster R81 V2 receiver](https://radiomasterrc.com/collections/newest-product/products/r81-receiver) | 1 | 2 g |
+| Landing gear, wiring, and fasteners | — | 120 g |
+| **Total estimated mass** | | **1.50 kg** |
+
+Some component masses are estimates, including the propellers, frame, and additional hardware.
+
+## Model Parameters
+
+| Parameter | Value |
+|---|---|
+| Mass | 1.50 kg |
+| Motor arm length | 0.25 m |
+| Moments of inertia | 0.025, 0.025, 0.045 kg·m² |
+| Thrust coefficient | 1.30 × 10⁻⁵ N/(rad/s)² |
+| Propeller torque coefficient | 2.15 × 10⁻⁷ N·m/(rad/s)² |
+| Maximum rotor speed | 9,000 RPM |
+| Maximum motor torque | 0.18 N·m |
+| Battery | 14.8 V, 5200 mAh |
+| Estimated usable battery energy | 61.57 Wh |
+
+The model uses preliminary estimates for several parameters, including the inertias, rotor coefficients, and motor torque limit.
+
+## Flight Tests
+
+1. **Hover:** Maintain an altitude of 1 m for 120 seconds.
+2. **Circular Flight:** Fly at a radius of 2 m, altitude of 1 m, and speed of 0.5 m/s for 60 seconds.
+3. **Multi-Maneuver Flight:** Take off to 1 m, fly 5 m at an average speed of 1 m/s, hover, yaw 90° left, fly another 5 m, and land at a vertical speed no greater than 0.01 m/s.
+
+The script generates position, velocity, attitude, 3D trajectory, and battery energy plots. Numerical results and verification checks are printed in the terminal.
+
+## Assumptions
+
+The simulation assumes still air and neglects airframe drag, propeller gyroscopic effects, and detailed motor electrical behavior. Battery consumption is estimated using motor mechanical power, assumed efficiency, and avionics power.
+
+The selected components provide a preliminary physical basis for the model but have not been experimentally validated.
